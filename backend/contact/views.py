@@ -17,7 +17,12 @@ logger = logging.getLogger(__name__)
 @require_GET
 @ensure_csrf_cookie
 def csrf_cookie(request):
-    return JsonResponse({"detail": "CSRF cookie set."})
+    return JsonResponse(
+        {
+            "detail": "CSRF cookie set.",
+            "csrfToken": get_token(request),
+        }
+    )
 
 
 @require_POST
