@@ -544,7 +544,8 @@ function Contact() {
     setSubmission({ status: "sending", message: "" });
 
     try {
-      const API_URL = "https://portfolio-1-f9f7.onrender.com";  const csrfResponse = await fetch(`${API_URL}/api/csrf/`, {   credentials: "include", });
+      const API_URL = "https://portfolio-1-f9f7.onrender.com";
+      const csrfResponse = await fetch(`${API_URL}/api/csrf/`, {   credentials: "include", });
       if (!csrfResponse.ok) {
         throw new Error("Could not start the secure contact form. Please try again.");
       }
