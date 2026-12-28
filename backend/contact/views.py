@@ -1,11 +1,11 @@
 import json
 import logging
 import smtplib
-from django.middleware.csrf import get_token
 
 from django.conf import settings
 from django.core.mail import EmailMessage
 from django.http import JsonResponse
+from django.middleware.csrf import get_token
 from django.views.decorators.csrf import ensure_csrf_cookie, csrf_protect
 from django.views.decorators.http import require_GET, require_POST
 
@@ -17,12 +17,10 @@ logger = logging.getLogger(__name__)
 @require_GET
 @ensure_csrf_cookie
 def csrf_cookie(request):
-    return JsonResponse(
-        {
-            "detail": "CSRF cookie set.",
-            "csrfToken": get_token(request),
-        }
-    )
+    return JsonResponse({
+        "detail": "CSRF cookie set.",
+        "csrfToken": get_token(request),
+    })
 
 
 @require_POST
@@ -34,16 +32,13 @@ def send_contact_email(request):
     try:
         payload = json.loads(request.body)
     except (json.JSONDecodeError, UnicodeDecodeError):
-        return JsonResponse(
-            {"error": "The request body must be valid JSON."}, status=400
-        )
+        return JsonResponse({"error": "The request body must be valid JSON."}, status=400)
 
     if not isinstance(payload, dict):
-        return JsonResponse(
-            {"error": "The request body must be a JSON object."}, status=400
-        )
+        return JsonResponse({"error": "The request body must be a JSON object."}, status=400)
 
     form = ContactForm(payload)
+
     if not form.is_valid():
         return JsonResponse({"errors": form.errors.get_json_data()}, status=400)
 
@@ -55,16 +50,23 @@ def send_contact_email(request):
         )
 
     cleaned = form.cleaned_data
-    message = f"From: {cleaned['name']} <{cleaned['email']}>\n\n{cleaned['message']}"
-    try:email = EmailMessage(
-    subject=cleaned["subject"],
-    body=message,
-    from_email=settings.DEFAULT_FROM_EMAIL,
-    to=[settings.CONTACT_EMAIL_TO],
-    reply_to=[cleaned["email"]],
-)
 
-sent_count = email.send(fail_silently=False)
+    message = (
+        f"From: {cleaned['name']} <{cleaned['email']}>\n\n"
+        f"{cleaned['message']}"
+    )
+
+    try:
+        email = EmailMessage(
+            subject=cleaned["subject"],
+            body=message,
+            from_email=settings.DEFAULT_FROM_EMAIL,
+            to=[settings.CONTACT_EMAIL_TO],
+            reply_to=[cleaned["email"]],
+        )
+
+        sent_count = email.send(fail_silently=False)
+
     except (OSError, smtplib.SMTPException):
         logger.exception("Could not send portfolio contact email.")
         return JsonResponse(
@@ -80,4 +82,7 @@ sent_count = email.send(fail_silently=False)
         )
 
     logger.info("Portfolio contact email sent.")
-    return JsonResponse({"message": "Thanks! Your message has been sent."})
+
+    return JsonResponse({
+        "message": "Thanks! Your message has been sent."
+    })
