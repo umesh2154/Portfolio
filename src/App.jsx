@@ -557,7 +557,7 @@ function Contact() {
         throw new Error("Could not verify the contact form. Please refresh and try again.");
       }
 
-      const response = await fetch("/api/contact/", {
+      const response = await fetch(`${API_URL}/api/contact/`, {   method: "POST",   credentials: "include",   headers: {     "Content-Type": "application/json",     "X-CSRFToken": decodeURIComponent(csrfCookie.split("=")[1]),   },   body: JSON.stringify(Object.fromEntries(formData.entries())), });
         method: "POST",
         headers: {
           "Content-Type": "application/json",
