@@ -1,6 +1,7 @@
 import json
 import logging
 import smtplib
+from django.middleware.csrf import get_token
 
 from django.conf import settings
 from django.core.mail import send_mail
@@ -28,10 +29,14 @@ def send_contact_email(request):
     try:
         payload = json.loads(request.body)
     except (json.JSONDecodeError, UnicodeDecodeError):
-        return JsonResponse({"error": "The request body must be valid JSON."}, status=400)
+        return JsonResponse(
+            {"error": "The request body must be valid JSON."}, status=400
+        )
 
     if not isinstance(payload, dict):
-        return JsonResponse({"error": "The request body must be a JSON object."}, status=400)
+        return JsonResponse(
+            {"error": "The request body must be a JSON object."}, status=400
+        )
 
     form = ContactForm(payload)
     if not form.is_valid():
