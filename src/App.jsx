@@ -189,9 +189,11 @@ function Hero() {
         <div className="visual-glow"></div>
         <div className="orbit orbit-one"></div>
         <div className="orbit orbit-two"></div>
+
         <div className="cyber-orbit cyber-orbit-one" aria-hidden="true">
           <span>0x01</span>
         </div>
+
         <div className="cyber-orbit cyber-orbit-two" aria-hidden="true">
           <span>{"<WEB />"}</span>
         </div>
@@ -204,7 +206,6 @@ function Hero() {
               e.currentTarget.style.display = "none";
             }}
           />
-
           <div className="profile-fallback">UP</div>
         </div>
 
@@ -230,6 +231,7 @@ function Hero() {
             <span>portfolio.html</span>
             <span className="code-panel-tag">DJANGO</span>
           </div>
+
           <code>
             <span className="code-muted">{"{% extends "}</span>
             <span className="code-string">"base.html"</span>
@@ -251,7 +253,6 @@ function Hero() {
           </code>
         </div>
       </div>
-
     </section>
   );
 }
@@ -343,6 +344,7 @@ function Skills() {
             <h3 className="skill-group-title" id={`skill-group-${groupIndex}`}>
               {group.name}
             </h3>
+
             <div className="skills-grid">
               {group.skills.map((skill, index) => {
                 const isSelected = selectedSkill === skill.name;
@@ -350,6 +352,7 @@ function Skills() {
                   isSelected ||
                   hoveredSkill === skill.name ||
                   focusedSkill === skill.name;
+
                 const descriptionId = `skill-description-${groupIndex}-${index}`;
 
                 return (
@@ -383,14 +386,14 @@ function Skills() {
                     <span className="skill-number">
                       {String(index + 1).padStart(2, "0")}
                     </span>
+
                     <span className="skill-name">{skill.name}</span>
+
                     <span className="skill-arrow" aria-hidden="true">
                       {isSelected ? "−" : "↗"}
                     </span>
-                    <span
-                      className="skill-description"
-                      id={descriptionId}
-                    >
+
+                    <span className="skill-description" id={descriptionId}>
                       {skill.description}
                     </span>
                   </button>
@@ -427,9 +430,11 @@ function Services() {
               <span className="service-number">{service.number}</span>
               <span className="service-arrow" aria-hidden="true">↗</span>
             </div>
+
             <p className="service-category">{service.category}</p>
             <h3>{service.title}</h3>
             <p className="service-description">{service.description}</p>
+
             <ul className="service-tools" aria-label={`${service.title} skills`}>
               {service.tools.map((tool) => (
                 <li key={tool}>{tool}</li>
@@ -535,59 +540,92 @@ function Education() {
 }
 
 function Contact() {
-  const [submission, setSubmission] = useState({ status: "idle", message: "" });
+  const [submission, setSubmission] = useState({
+    status: "idle",
+    message: "",
+  });
 
   async function handleSubmit(event) {
     event.preventDefault();
+
     const form = event.currentTarget;
     const formData = new FormData(form);
+
     setSubmission({ status: "sending", message: "" });
 
     try {
       const API_URL = "https://portfolio-1-f9f7.onrender.com";
-      const csrfResponse = await fetch(`${API_URL}/api/csrf/`, {   credentials: "include", });
+
+      // First request: obtain a CSRF token from Django.
+      const csrfResponse = await fetch(`${API_URL}/api/csrf/`, {
+        method: "GET",
+        credentials: "include",
+      });
+
       if (!csrfResponse.ok) {
-        throw new Error("Could not start the secure contact form. Please try again.");
+        throw new Error(
+          "Could not start the secure contact form. Please try again."
+        );
       }
 
-      const csrfCookie = document.cookie
-        .split("; ")
-        .find((cookie) => cookie.startsWith("csrftoken="));
-      if (!csrfCookie) {
-        throw new Error("Could not verify the contact form. Please refresh and try again.");
+      const csrfData = await csrfResponse.json();
+      const csrfToken = csrfData.csrfToken;
+
+      if (!csrfToken) {
+        throw new Error(
+          "Could not verify the contact form. Please refresh and try again."
+        );
       }
 
-      const response = await fetch(`${API_URL}/api/contact/`, {   method: "POST",   credentials: "include",   headers: {     "Content-Type": "application/json",     "X-CSRFToken": decodeURIComponent(csrfCookie.split("=")[1]),   },   body: JSON.stringify(Object.fromEntries(formData.entries())), });
+      // Second request: submit the contact form.
+      const response = await fetch(`${API_URL}/api/contact/`, {
         method: "POST",
+        credentials: "include",
         headers: {
           "Content-Type": "application/json",
-          "X-CSRFToken": decodeURIComponent(csrfCookie.split("=")[1]),
+          "X-CSRFToken": csrfToken,
         },
         body: JSON.stringify(Object.fromEntries(formData.entries())),
       });
+
       let result;
+
       try {
         result = await response.json();
       } catch (error) {
         if (error instanceof SyntaxError) {
-          throw new Error("The server returned an invalid response. Please try again later.");
+          throw new Error(
+            "The server returned an invalid response. Please try again later."
+          );
         }
         throw error;
       }
 
       if (!response.ok) {
-        const firstValidationError = Object.values(result.errors ?? {}).flat()[0]?.message;
+        const firstValidationError = Object.values(
+          result.errors ?? {}
+        ).flat()[0]?.message;
+
         throw new Error(
-          firstValidationError ?? result.error ?? "Your message could not be sent. Please try again.",
+          firstValidationError ??
+            result.error ??
+            "Your message could not be sent. Please try again."
         );
       }
 
       form.reset();
-      setSubmission({ status: "success", message: result.message });
+
+      setSubmission({
+        status: "success",
+        message: result.message || "Thanks! Your message has been sent.",
+      });
     } catch (error) {
       setSubmission({
         status: "error",
-        message: error instanceof Error ? error.message : "Something went wrong. Please try again.",
+        message:
+          error instanceof Error
+            ? error.message
+            : "Something went wrong. Please try again.",
       });
     }
   }
@@ -596,7 +634,11 @@ function Contact() {
     <section className="section contact-section" id="contact">
       <div className="contact-card">
         <p className="eyebrow">HAVE A PROJECT IN MIND?</p>
-        <h2>Let's build something <span>great.</span></h2>
+
+        <h2>
+          Let's build something <span>great.</span>
+        </h2>
+
         <p>
           Have an idea, opportunity or just want to say hello? Feel free
           to get in touch.
@@ -606,8 +648,14 @@ function Contact() {
           <div className="contact-form-row">
             <label>
               Your name
-              <input name="name" autoComplete="name" maxLength="150" required />
+              <input
+                name="name"
+                autoComplete="name"
+                maxLength="150"
+                required
+              />
             </label>
+
             <label>
               Your email
               <input
@@ -619,22 +667,33 @@ function Contact() {
               />
             </label>
           </div>
+
           <label>
             Subject
             <input name="subject" maxLength="200" required />
           </label>
+
           <label>
             Message
-            <textarea name="message" rows="5" maxLength="5000" required />
+            <textarea
+              name="message"
+              rows="5"
+              maxLength="5000"
+              required
+            />
           </label>
+
           <button
             className="primary-button"
             type="submit"
             disabled={submission.status === "sending"}
           >
-            {submission.status === "sending" ? "Sending..." : "Send message"}
+            {submission.status === "sending"
+              ? "Sending..."
+              : "Send message"}
             <span>↗</span>
           </button>
+
           <p
             className={`form-feedback ${submission.status}`}
             aria-live="polite"
@@ -680,29 +739,89 @@ function Footer() {
           <span className="footer-socials-title">
             Connect us <span aria-hidden="true">↗</span>
           </span>
-          <a href="https://www.instagram.com/umesh_phuyal/" target="_blank" rel="noopener noreferrer">
-            <svg className="social-icon instagram-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
+
+          <a
+            href="https://www.instagram.com/umesh_phuyal/"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            <svg
+              className="social-icon instagram-icon"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.8"
+              aria-hidden="true"
+            >
               <rect x="3.5" y="3.5" width="17" height="17" rx="5" />
               <circle cx="12" cy="12" r="4" />
-              <circle cx="17.5" cy="6.8" r="0.8" fill="currentColor" stroke="none" />
+              <circle
+                cx="17.5"
+                cy="6.8"
+                r="0.8"
+                fill="currentColor"
+                stroke="none"
+              />
             </svg>
             Instagram <span aria-hidden="true">↗</span>
           </a>
-          <a href="https://www.linkedin.com/in/umesh-phuya2062/" target="_blank" rel="noopener noreferrer">
-            <svg className="social-icon linkedin-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+
+          <a
+            href="https://www.linkedin.com/in/umesh-phuya2062/"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            <svg
+              className="social-icon linkedin-icon"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.8"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+            >
               <rect x="3.5" y="3.5" width="17" height="17" rx="3" />
               <path d="M8 10v6M8 7.5v.1M12 16v-6m0 2.5a2.5 2.5 0 0 1 5 0V16" />
             </svg>
             LinkedIn <span aria-hidden="true">↗</span>
           </a>
-          <a href="https://github.com/umesh2154" target="_blank" rel="noopener noreferrer">
-            <svg className="social-icon github-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+
+          <a
+            href="https://github.com/umesh2154"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            <svg
+              className="social-icon github-icon"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.8"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+            >
               <path d="m8 7-5 5 5 5M16 7l5 5-5 5M14 5l-4 14" />
             </svg>
             GitHub <span aria-hidden="true">↗</span>
           </a>
-          <a href="https://wa.me/9779745957843" target="_blank" rel="noopener noreferrer">
-            <svg className="social-icon whatsapp-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+
+          <a
+            href="https://wa.me/9779745957843"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            <svg
+              className="social-icon whatsapp-icon"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.8"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+            >
               <path d="M20 11.5a8 8 0 0 1-11.9 7L4 20l1.5-4A8 8 0 1 1 20 11.5Z" />
               <path d="M9 8.5c.6 2.8 2.2 4.4 5 5l1-1 2 .8" />
             </svg>
@@ -714,8 +833,11 @@ function Footer() {
           Back to top ↑
         </a>
       </div>
+
       <div className="footer-credit">
-        <p>Designed & built by Umesh Phuyal · Web developer & lifelong learner.</p>
+        <p>
+          Designed & built by Umesh Phuyal · Web developer & lifelong learner.
+        </p>
       </div>
     </footer>
   );
@@ -728,21 +850,30 @@ function CustomCursor() {
   useEffect(() => {
     const ring = ringRef.current;
     const dot = dotRef.current;
+
     if (!ring || !dot) return undefined;
 
     function handlePointerMove(event) {
       if (event.pointerType === "touch") return;
+
       const position = `translate3d(${event.clientX}px, ${event.clientY}px, 0)`;
+
       ring.style.transform = position;
       dot.style.transform = position;
+
       ring.classList.add("is-visible");
       dot.classList.add("is-visible");
     }
 
     function handlePointerOver(event) {
       if (event.pointerType === "touch") return;
+
       const target = event.target;
-      if (target instanceof Element && target.closest("a, button, input, textarea, select, [role='button']")) {
+
+      if (
+        target instanceof Element &&
+        target.closest("a, button, input, textarea, select, [role='button']")
+      ) {
         ring.classList.add("is-hovering");
       } else {
         ring.classList.remove("is-hovering");
@@ -785,7 +916,7 @@ export default function App() {
       window.history.replaceState(
         null,
         "",
-        `${window.location.pathname}${window.location.search}`,
+        `${window.location.pathname}${window.location.search}`
       );
     }
 
@@ -795,7 +926,9 @@ export default function App() {
   return (
     <>
       <CustomCursor />
+
       <Navbar />
+
       <main>
         <Hero />
         <About />
@@ -805,6 +938,7 @@ export default function App() {
         <Education />
         <Contact />
       </main>
+
       <Footer />
     </>
   );
