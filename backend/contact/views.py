@@ -56,15 +56,15 @@ def send_contact_email(request):
 
     cleaned = form.cleaned_data
     message = f"From: {cleaned['name']} <{cleaned['email']}>\n\n{cleaned['message']}"
-    try:
-        sent_count = send_mail(
-            subject=cleaned["subject"],
-            message=message,
-            from_email=settings.DEFAULT_FROM_EMAIL,
-            recipient_list=[settings.CONTACT_EMAIL_TO],
-            reply_to=[cleaned["email"]],
-            fail_silently=False,
-        )
+    try:email = EmailMessage(
+    subject=cleaned["subject"],
+    body=message,
+    from_email=settings.DEFAULT_FROM_EMAIL,
+    to=[settings.CONTACT_EMAIL_TO],
+    reply_to=[cleaned["email"]],
+)
+
+sent_count = email.send(fail_silently=False)
     except (OSError, smtplib.SMTPException):
         logger.exception("Could not send portfolio contact email.")
         return JsonResponse(
